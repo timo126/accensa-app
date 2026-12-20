@@ -116,22 +116,22 @@ export async function GET(request: Request) {
       async (client) => {
         await ensureSchema(client);
 
-      // Window functions evaluate over the full filtered row set before LIMIT
-      // and OFFSET are applied, so one query returns both the page and the
-      // aggregates the dashboard header needs (total count, sum, single-asset
-      // detection via min = max).
-      let query = `SELECT tx_hash, ledger, payer, amount::text AS amount, asset, ts, route, method,
+        // Window functions evaluate over the full filtered row set before LIMIT
+        // and OFFSET are applied, so one query returns both the page and the
+        // aggregates the dashboard header needs (total count, sum, single-asset
+        // detection via min = max).
+        let query = `SELECT tx_hash, ledger, payer, amount::text AS amount, asset, ts, route, method,
                          COUNT(*) OVER() AS total,
                          COALESCE(SUM(amount) OVER(), 0) AS total_amount,
                          CASE WHEN MIN(COALESCE(asset, 'native')) OVER() =
                                    MAX(COALESCE(asset, 'native')) OVER()
                               THEN MIN(COALESCE(asset, 'native')) OVER() END AS total_asset
                   FROM payments WHERE merchant_id = $1 AND ts IS NOT NULL`;
-      const params: (string | number)[] = [merchant.id];
-      if (parsedCursor) {
-        query += ` AND (ts < $${params.length + 1} OR (ts = $${params.length + 1} AND tx_hash < $${params.length + 2}))`;
-        params.push(parsedCursor.ts, parsedCursor.txHash);
-      }
+        const params: (string | number)[] = [merchant.id];
+        if (parsedCursor) {
+          query += ` AND (ts < $${params.length + 1} OR (ts = $${params.length + 1} AND tx_hash < $${params.length + 2}))`;
+          params.push(parsedCursor.ts, parsedCursor.txHash);
+        }
         const countRes = await client.query<{ total_count: string; total_amount: string | null }>(
           `SELECT count(*)::text AS total_count, coalesce(sum(amount), 0)::text AS total_amount FROM payments WHERE merchant_id = $1 AND ts IS NOT NULL`,
           [merchant!.id],
@@ -153,14 +153,10 @@ export async function GET(request: Request) {
           params.push(parsedCursor.ts, parsedCursor.txHash);
         }
 
-      if (!parsedCursor) {
-        query += ` OFFSET $${params.length + 1}`;
-        params.push(offset);
-      }
-
-      const result = await client.query(query, params);
-      return { rows: result.rows, sync: await getSyncState(client, merchant.id) };
-    });
+        if (!parsedCursor) {
+          query += ` OFFSET $${params.length + 1}`;
+          params.push(offset);
+        }
         query += ` ORDER BY ts DESC, tx_hash DESC LIMIT $${params.length + 1}`;
         params.push(limit);
 

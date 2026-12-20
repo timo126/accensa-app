@@ -102,7 +102,15 @@ export async function GET() {
         status = 'critical';
         reasons.push(`no successful sync in ${Math.round(ageMs / 60000)} min`);
       }
-      return { merchantId: r.merchant_id, lastLedger, lastSyncedAt, lagLedgers, ageMs, status, reasons };
+      return {
+        merchantId: r.merchant_id,
+        lastLedger,
+        lastSyncedAt,
+        lagLedgers,
+        ageMs,
+        status,
+        reasons,
+      };
     });
   });
 

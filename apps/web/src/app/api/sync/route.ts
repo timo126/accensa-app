@@ -365,8 +365,6 @@ function respond(results: SyncResult[], failures: SyncFailure[] = []) {
       { status: 429, headers: { 'Retry-After': String(Math.ceil(retryAfterMs / 1000)) } },
     );
   }
-  return NextResponse.json({ success: true, ...result });
-}
 
   const summaries = results.map(summarize);
   const synced = summaries.filter(
